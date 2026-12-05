@@ -9,9 +9,9 @@ import time
 
 import Quartz as Q
 
-from wave_it.config import Config
-from wave_it.gestures import Command
-from wave_it import mac_windows
+from glide.config import Config
+from glide.gestures import Command
+from glide import mac_windows
 
 def screen_size() -> tuple[float, float]:
     """Main display size in points (the units mouse events use)."""
@@ -40,7 +40,7 @@ class MacActions:
     @property
     def overlay(self):
         if self._overlay is None:
-            from wave_it.mac_overlay import Overlay
+            from glide.mac_overlay import Overlay
 
             self._overlay = Overlay(self.cfg.ink_color, self.cfg.ink_width)
         return self._overlay
@@ -116,7 +116,7 @@ class MacActions:
 
 
 def has_accessibility(prompt: bool = True) -> bool:
-    """True if Wave-it may control the Mac. With prompt=True macOS shows its
+    """True if Glide may control the Mac. With prompt=True macOS shows its
     'allow' dialog the first time."""
     from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
 

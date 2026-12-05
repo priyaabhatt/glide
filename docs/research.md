@@ -1,6 +1,6 @@
-# Wave-it: research notes
+# Glide: research notes
 
-Wave-it lets you control your computer with hand gestures through the webcam
+Glide lets you control your computer with hand gestures through the webcam
 during a Google Meet, Zoom or Slack Huddle call. You can move the cursor, click,
 minimize or maximize windows, and draw on the screen.
 
@@ -11,7 +11,7 @@ These notes were researched on 2026-12-05.
 - **No existing project does all of this.** Each piece exists in open-source
   projects: a gesture mouse, window shortcuts, and air drawing. None combines
   them into one app that works on both macOS and Windows and stays out of the
-  way during a call. Wave-it can combine the best ideas from them.
+  way during a call. Glide can combine the best ideas from them.
 - **The standard approach** is the same in every serious project:
   webcam → MediaPipe hand landmarks (21 points) → gesture state machine →
   smoothing filter → OS mouse and keyboard input.
@@ -23,7 +23,7 @@ These notes were researched on 2026-12-05.
 
 | Project | Platform / language | License | What to take from it |
 |---|---|---|---|
-| [Rcidshacker/airmouse](https://github.com/Rcidshacker/airmouse) | Windows, Python 3.12+ | The README says MIT, but the repo has no LICENSE file | The closest architecture to Wave-it: the current MediaPipe `HandLandmarker` Tasks API, a separate camera thread, a One Euro filter, a gesture state machine for each hand, and window actions (snap left/right, show desktop, Alt+Tab). |
+| [Rcidshacker/airmouse](https://github.com/Rcidshacker/airmouse) | Windows, Python 3.12+ | The README says MIT, but the repo has no LICENSE file | The closest architecture to Glide: the current MediaPipe `HandLandmarker` Tasks API, a separate camera thread, a One Euro filter, a gesture state machine for each hand, and window actions (snap left/right, show desktop, Alt+Tab). |
 | [slastra/pointer](https://github.com/slastra/pointer) | Linux (Wayland), Python | MIT (README) | A **tracking rectangle** that maps part of the camera frame to the whole screen. Click when the thumb touches the index finger's *first knuckle* (steadier than tip-to-tip). Debounces every gesture over 3 frames. One Euro settings can be tuned while the app runs. |
 | [mahdidigitalx-oss/mausely](https://github.com/mahdidigitalx-oss/mausely) | Windows, C++20 | MIT | The best *design ideas*: the **palm centre** moves the cursor, so pinching doesn't move it. The click lands where the cursor was **~100 ms before the pinch**. The app **starts paused**, with a hotkey and a hold-a-fist gesture to toggle it. Mouse buttons are released if the hand leaves the frame. A hand that enters the frame already pinched never clicks. |
 | [kinivi/hand-gesture-recognition-mediapipe](https://github.com/kinivi/hand-gesture-recognition-mediapipe) | Python | Apache-2.0 | How to train a small custom gesture classifier on landmark points, for later if the rule-based gestures aren't reliable enough. |
@@ -64,8 +64,8 @@ their copyright notice. For everything else, take ideas only.
   time"*. Without it, whichever app opens the camera second fails.
   [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/171402/sharing-webcam-within-multiple-applications),
   [TechSmith](https://support.techsmith.com/hc/en-us/articles/46044114768397-Unable-to-Start-a-Video-Capture-The-Selected-Camera-Is-Already-in-Use)
-- Wave-it should detect this failure and show the user how to fix it.
-  A later option is to have Wave-it own the camera and send the video on to the
+- Glide should detect this failure and show the user how to fix it.
+  A later option is to have Glide own the camera and send the video on to the
   meeting app as a **virtual camera** (e.g. `pyvirtualcam`).
 
 ### Drawing layer: transparent, click-through, always on top
@@ -96,7 +96,7 @@ their copyright notice. For everything else, take ideas only.
 | Mouse button stays pressed when the hand leaves the frame | Release all buttons when tracking is lost |
 | Low frame rate in dim light | Recommend good lighting; read the camera on its own thread |
 
-## Recommended stack for Wave-it
+## Recommended stack for Glide
 
 - **Python 3.12**, `mediapipe` (Tasks API, `hand_landmarker.task` model), `opencv-python`
 - **`pynput`** for the mouse, keyboard and global hotkey. It works on macOS,

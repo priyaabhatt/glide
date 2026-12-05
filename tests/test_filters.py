@@ -1,6 +1,6 @@
 import random
 
-from wave_it.filters import OneEuroFilter
+from glide.filters import OneEuroFilter
 
 
 def test_reduces_jitter_when_still():

@@ -46,7 +46,7 @@ def _get(element, attribute):
 def _target_window():
     """The window under the mouse pointer, or else the focused window.
 
-    Never Wave-it's own preview window."""
+    Never Glide's own preview window."""
     loc = CGEventGetLocation(CGEventCreate(None))
     err, element = AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), loc.x, loc.y, None)
     if err == 0 and element is not None:
@@ -117,7 +117,7 @@ def toggle_maximize() -> bool:
         _saved[key] = frame
         return _set_frame(window, *area)
     except Exception as exc:  # never let a window quirk stop the app
-        print(f"[wave-it] couldn't maximize: {exc}")
+        print(f"[glide] couldn't maximize: {exc}")
         return False
 
 
@@ -129,5 +129,5 @@ def minimize() -> bool:
             return False
         return AXUIElementSetAttributeValue(window, kAXMinimizedAttribute, True) == 0
     except Exception as exc:
-        print(f"[wave-it] couldn't minimize: {exc}")
+        print(f"[glide] couldn't minimize: {exc}")
         return False

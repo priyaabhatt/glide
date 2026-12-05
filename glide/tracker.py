@@ -13,8 +13,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from wave_it.config import Config
-from wave_it.gestures import Hand
+from glide.config import Config
+from glide.gestures import Hand
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
@@ -24,8 +24,8 @@ MODEL_URL = (
 
 def _cache_dir() -> Path:
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Caches" / "wave-it"
-    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wave-it"
+        return Path.home() / "Library" / "Caches" / "glide"
+    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "glide"
 
 
 def ensure_model() -> Path:

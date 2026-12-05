@@ -1,4 +1,4 @@
-"""Wave-it main loop: camera → hand tracking → gestures → mouse and windows."""
+"""Glide main loop: camera → hand tracking → gestures → mouse and windows."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ import time
 
 import cv2
 
-from wave_it.camera import Camera, CameraError
-from wave_it.config import Config
-from wave_it.gestures import Command, GestureEngine
+from glide.camera import Camera, CameraError
+from glide.config import Config
+from glide.gestures import Command, GestureEngine
 
 HELP = """\
   Turn on/off     hold a fist for 1 second, or press Ctrl+Option+W
@@ -53,7 +53,7 @@ class PrintActions:
 
 
 def _parse(argv) -> argparse.Namespace:
-    p = argparse.ArgumentParser(prog="wave-it", description="Control your Mac with hand gestures.")
+    p = argparse.ArgumentParser(prog="glide", description="Control your Mac with hand gestures.")
     p.add_argument("--camera", type=int, default=0, help="camera number (default 0)")
     p.add_argument("--no-preview", action="store_true", help="don't show the camera window")
     p.add_argument("--start-on", action="store_true", help="start with control turned on")
@@ -80,17 +80,17 @@ def main(argv=None) -> int:
     on_mac = sys.platform == "darwin"
 
     if not on_mac and not args.dry_run:
-        print("Wave-it controls macOS only. Use --dry-run to try the gestures on this computer.")
+        print("Glide controls macOS only. Use --dry-run to try the gestures on this computer.")
         return 1
 
     if on_mac and not args.dry_run:
-        from wave_it import mac_input
+        from glide import mac_input
 
         if not mac_input.has_accessibility(prompt=True):
             print(
-                "Wave-it needs Accessibility permission to move the mouse and windows.\n"
+                "Glide needs Accessibility permission to move the mouse and windows.\n"
                 "  System Settings → Privacy & Security → Accessibility → turn on the app\n"
-                "  you're running Wave-it from (e.g. Terminal), then start Wave-it again.\n"
+                "  you're running Glide from (e.g. Terminal), then start Glide again.\n"
                 "Gestures will show in the preview but won't do anything until then.\n"
             )
         actions = mac_input.MacActions(cfg)
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
         actions = PrintActions()
         screen_w, screen_h = 1440.0, 900.0
 
-    from wave_it.tracker import HandTracker  # slow import: MediaPipe
+    from glide.tracker import HandTracker  # slow import: MediaPipe
 
     try:
         tracker = HandTracker(cfg)
@@ -118,13 +118,13 @@ def main(argv=None) -> int:
     hotkey = None if args.no_hotkey else _start_hotkeys(cfg, toggle, draw)
 
     if cfg.start_enabled:
-        print("Wave-it is running and ON.\n")
+        print("Glide is running and ON.\n")
     else:
-        print("Wave-it is running. It starts OFF so you don't click anything by accident.\n")
+        print("Glide is running. It starts OFF so you don't click anything by accident.\n")
     print(HELP)
     seq, fps, last = 0, 0.0, time.monotonic()
     try:
-        from wave_it import preview
+        from glide import preview
 
         while True:
             seq, frame = camera.read(seq)
@@ -142,13 +142,13 @@ def main(argv=None) -> int:
                 draw.clear()
                 if engine.enabled:
                     cmds += engine.set_drawing(not engine.drawing)
-                else:  # the shortcut turns Wave-it on too
+                else:  # the shortcut turns Glide on too
                     cmds += engine.set_enabled(True) + engine.set_drawing(True)
             cmds += engine.update(hand, now)
 
             for cmd in cmds:
                 if cmd.kind in ("enabled", "disabled"):
-                    print(f"Wave-it {'ON' if cmd.kind == 'enabled' else 'OFF'}")
+                    print(f"Glide {'ON' if cmd.kind == 'enabled' else 'OFF'}")
                     if cmd.kind == "disabled":
                         actions.release_all()
                     continue

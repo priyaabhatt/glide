@@ -1,4 +1,4 @@
-from wave_it.app import main
+from glide.app import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

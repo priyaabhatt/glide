@@ -4,7 +4,7 @@ This module is pure logic: no camera, no OS calls. That keeps it testable.
 
 Always
 ------
-- Fist held 1 s: turn Wave-it on/off
+- Fist held 1 s: turn Glide on/off
 - Thumbs-up held 1 s: switch between mouse mode and drawing mode
 
 Mouse mode
@@ -32,8 +32,8 @@ from enum import Enum
 
 import numpy as np
 
-from wave_it.config import Config
-from wave_it.filters import OneEuroFilter2D
+from glide.config import Config
+from glide.filters import OneEuroFilter2D
 
 # MediaPipe hand landmark indices.
 WRIST = 0

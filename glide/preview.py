@@ -1,14 +1,14 @@
-"""A small camera window showing what Wave-it sees. Useful for tuning."""
+"""A small camera window showing what Glide sees. Useful for tuning."""
 
 from __future__ import annotations
 
 import cv2
 import numpy as np
 
-from wave_it.config import Config
-from wave_it.gestures import GestureEngine, Hand
+from glide.config import Config
+from glide.gestures import GestureEngine, Hand
 
-WINDOW = "Wave-it"
+WINDOW = "Glide"
 CONNECTIONS = [
     (0, 1), (1, 2), (2, 3), (3, 4),
     (0, 5), (5, 6), (6, 7), (7, 8),

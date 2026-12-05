@@ -1,4 +1,4 @@
-# Wave-it 👋
+# Glide 👋
 
 Control your Mac with hand gestures through the webcam, even in the middle of
 a Google Meet, Zoom or Slack Huddle call. Move the cursor, click, drag, scroll,
@@ -11,7 +11,7 @@ Everything runs on your Mac. No video leaves your computer.
 
 | Do this | To |
 |---|---|
-| ✊ Hold a fist for 1 second (or press **Ctrl+Option+W**) | Turn Wave-it on / off |
+| ✊ Hold a fist for 1 second (or press **Ctrl+Option+W**) | Turn Glide on / off |
 | ☝️ Point with your index finger | Move the cursor |
 | 🤏 Quick pinch, thumb + index | Click (two quick pinches = double-click) |
 | 🤏 Pinch and hold, move, let go | Drag |
@@ -20,7 +20,7 @@ Everything runs on your Mac. No video leaves your computer.
 | ✋ Open palm, swipe up | Maximize the window under the cursor (swipe up again to restore) |
 | ✋ Open palm, swipe down | Minimize the window under the cursor |
 
-Wave-it **starts off**, so you don't click anything by accident. Any other hand
+Glide **starts off**, so you don't click anything by accident. Any other hand
 shape, or a relaxed hand, does nothing.
 
 ### Drawing mode ✍️
@@ -52,44 +52,44 @@ pip install -e .
 Then run it:
 
 ```bash
-wave-it
+glide
 ```
 
 The first run downloads the hand-tracking model (about 8 MB).
 
 ### Permissions (first run)
 
-macOS gives these permissions to **the app you run Wave-it from**, e.g. Terminal,
+macOS gives these permissions to **the app you run Glide from**, e.g. Terminal,
 iTerm or VS Code. Turn each one on in **System Settings → Privacy & Security**,
 then quit and reopen that app:
 
-- **Camera**: so Wave-it can see your hand.
+- **Camera**: so Glide can see your hand.
 - **Accessibility**: so it can move the mouse and windows.
 - **Input Monitoring**: only for the Ctrl+Option+W and Ctrl+Option+D shortcuts.
 
 ## Using it in a meeting
 
 1. Join the call as usual, with your camera on or off.
-2. Run `wave-it` in Terminal. A small preview window shows what it sees.
+2. Run `glide` in Terminal. A small preview window shows what it sees.
 3. Hold a fist for a second, or press Ctrl+Option+W. The preview says **ON**.
 4. When you're done, hold a fist again to turn it off.
 
-On a Mac, Meet, Zoom and Slack can use the camera at the same time as Wave-it.
+On a Mac, Meet, Zoom and Slack can use the camera at the same time as Glide.
 People in the call will see your hand gestures.
 
 Options:
 
 ```
-wave-it --no-preview   # no camera window
-wave-it --start-on     # start already on
-wave-it --camera 1     # use another camera
-wave-it --no-hotkey    # if the keyboard shortcuts cause problems
-wave-it --dry-run      # print gestures instead of controlling the Mac
+glide --no-preview   # no camera window
+glide --start-on     # start already on
+glide --camera 1     # use another camera
+glide --no-hotkey    # if the keyboard shortcuts cause problems
+glide --dry-run      # print gestures instead of controlling the Mac
 ```
 
 ## Tuning
 
-All the settings are in [`wave_it/config.py`](wave_it/config.py), with notes:
+All the settings are in [`glide/config.py`](glide/config.py), with notes:
 
 - **Cursor too shaky?** Lower `smooth_min_cutoff`. **Cursor lags?** Raise `smooth_beta`.
 - **Too much arm movement to reach the edges?** Make the tracking rectangle
@@ -102,8 +102,8 @@ All the settings are in [`wave_it/config.py`](wave_it/config.py), with notes:
 
 ```
 Webcam → MediaPipe Hand Landmarker (21 points per hand)
-       → pose + gesture state machine  (wave_it/gestures.py)
-       → One Euro smoothing            (wave_it/filters.py)
+       → pose + gesture state machine  (glide/gestures.py)
+       → One Euro smoothing            (glide/filters.py)
        → macOS mouse events + Accessibility window control
 ```
 

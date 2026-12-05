@@ -6,7 +6,7 @@ pointing down like an image, then placed into the camera image.
 
 import numpy as np
 
-from wave_it.gestures import Hand
+from glide.gestures import Hand
 
 # Knuckle (MCP) positions relative to the wrist, in hand units.
 MCP = {"index": (-0.35, -0.95), "middle": (-0.05, -1.0), "ring": (0.2, -0.95), "pinky": (0.42, -0.85)}

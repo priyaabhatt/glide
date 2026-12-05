@@ -1,7 +1,7 @@
 import pytest
 
-from wave_it.config import Config
-from wave_it.gestures import GestureEngine, Pose, classify
+from glide.config import Config
+from glide.gestures import GestureEngine, Pose, classify
 
 from handshapes import fist, palm, pinch, point, right_pinch, thumbs_up, v_sign
 

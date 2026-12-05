@@ -21,7 +21,7 @@ class Camera:
             raise CameraError(
                 "Couldn't open the camera.\n"
                 "  • Allow camera access: System Settings → Privacy & Security → Camera,\n"
-                "    then turn on the app you ran Wave-it from (e.g. Terminal), and restart it.\n"
+                "    then turn on the app you ran Glide from (e.g. Terminal), and restart it.\n"
                 "  • If another app is using the camera, try quitting it to check."
             )
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
