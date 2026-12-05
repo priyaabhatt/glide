@@ -1,15 +1,26 @@
-"""Turns hand landmarks into mouse and window commands.
+"""Turns hand landmarks into mouse, window and drawing commands.
 
 This module is pure logic: no camera, no OS calls. That keeps it testable.
 
-Gestures
---------
+Always
+------
+- Fist held 1 s: turn Wave-it on/off
+- Thumbs-up held 1 s: switch between mouse mode and drawing mode
+
+Mouse mode
+----------
 - Point (index finger up, other fingers folded): move the cursor
 - Pinch thumb + index: quick = click, hold or move = drag
 - Pinch thumb + middle: right-click
 - V sign moved up/down: scroll
-- Open palm swiped up: maximize the front window; swiped down: minimize it
-- Fist held for 1 s: turn Wave-it on/off
+- Open palm swiped up: maximize the window under the cursor; down: minimize it
+
+Drawing mode
+------------
+- Point: move the pen (the real mouse stays still)
+- Pinch thumb + index: pen down, draw
+- Pinch thumb + middle: undo the last stroke
+- Open palm swiped up or down: clear everything
 """
 
 from __future__ import annotations
@@ -49,12 +60,21 @@ class Pose(Enum):
     V = "v sign"
     PALM = "open palm"
     FIST = "fist"
+    THUMBS_UP = "thumbs up"
 
 
 @dataclass
 class Command:
-    kind: str  # move, mouse_down, mouse_up, click, right_click, scroll,
-    #            maximize, minimize, enabled, disabled
+    """One thing for the Mac side to do.
+
+    kinds — mouse: move, mouse_down, mouse_up, click, right_click, scroll
+            windows: maximize, minimize
+            drawing: pen (show pen dot), pen_hide, stroke_start, stroke_point,
+                     stroke_end, undo, clear
+            state: enabled, disabled, draw_on, draw_off
+    """
+
+    kind: str
     x: float = 0.0
     y: float = 0.0
     amount: int = 0
@@ -108,12 +128,15 @@ def classify(hand: Hand, cfg: Config, pinching: bool = False, right_pinching: bo
         return PoseInfo(pose, pinch_ratio, middle_ratio, extended)
 
     # Fist first: in a fist the thumb rests near the fingertips, which would
-    # otherwise look like a pinch.
+    # otherwise look like a pinch. A fist with the thumb sticking out is a
+    # thumbs-up.
     tips_near_palm = all(
         _dist(wrist, p[tip]) / scale < cfg.fist_tip_ratio for _, tip in FINGERS.values()
     )
     if tips_near_palm:
-        return info(Pose.FIST)
+        # In a fist the thumb rests on the middle finger's knuckle.
+        thumb_out = _dist(p[THUMB_TIP], p[MIDDLE_PIP]) / scale > cfg.thumb_out_ratio
+        return info(Pose.THUMBS_UP if thumb_out else Pose.FIST)
 
     if pinch_ratio < (cfg.pinch_off if pinching else cfg.pinch_on):
         return info(Pose.PINCH)
@@ -130,6 +153,26 @@ def classify(hand: Hand, cfg: Config, pinching: bool = False, right_pinching: bo
     return info(Pose.NONE)
 
 
+class _Hold:
+    """Fires once when a pose has been held for `seconds`; re-arms on release."""
+
+    def __init__(self, seconds: float):
+        self.seconds = seconds
+        self.start: float | None = None
+        self.fired = False
+
+    def update(self, active: bool, t: float) -> bool:
+        if not active:
+            self.start, self.fired = None, False
+            return False
+        if self.start is None:
+            self.start = t
+        if not self.fired and t - self.start >= self.seconds:
+            self.fired = True
+            return True
+        return False
+
+
 class GestureEngine:
     """Feed it one hand per camera frame; it returns commands to run."""
 
@@ -138,9 +181,14 @@ class GestureEngine:
         self.screen_w = screen_w
         self.screen_h = screen_h
         self.enabled = cfg.start_enabled
+        self.drawing = False
         self.filter = OneEuroFilter2D(cfg.smooth_min_cutoff, cfg.smooth_beta)
+        self.pen_filter = OneEuroFilter2D(cfg.smooth_min_cutoff, cfg.smooth_beta)
         self.last_info: PoseInfo | None = None
         self.cursor: tuple[float, float] | None = None
+        self.pen: tuple[float, float] | None = None
+        self._fist = _Hold(cfg.fist_toggle_s)
+        self._thumbs = _Hold(cfg.thumbs_toggle_s)
         self._reset_hand_state()
 
     # ----------------------------------------------------------------- state
@@ -153,37 +201,55 @@ class GestureEngine:
         self._pinch_pos: tuple[float, float] | None = None
         self._pinch_start = 0.0
         self.dragging = False
-        self._fist_start: float | None = None
-        self._fist_fired = False
+        self.stroking = False
+        self._pen_shown = False
+        self._fist.update(False, 0.0)
+        self._thumbs.update(False, 0.0)
         self._scroll_last_y: float | None = None
         self._scroll_accum = 0.0
         self._palm: deque[tuple[float, float]] = deque()  # t, y (in hand sizes)
         self._last_seen: float | None = None
         self._last_swipe = -math.inf
         self.filter.reset()
+        self.pen_filter.reset()
 
     def _release(self) -> list[Command]:
         """Let go of anything held, e.g. when the hand disappears."""
         cmds = []
         if self.dragging and self.cursor:
             cmds.append(Command("mouse_up", *self.cursor))
+        if self.stroking:
+            cmds.append(Command("stroke_end"))
+        if self._pen_shown:
+            cmds.append(Command("pen_hide"))
         self.dragging = False
+        self.stroking = False
+        self._pen_shown = False
         self._pinch_pos = None
         return cmds
 
     def set_enabled(self, enabled: bool) -> list[Command]:
         if enabled == self.enabled:
             return []
+        cmds = [] if enabled else self.set_drawing(False) + self._release()
         self.enabled = enabled
-        cmds = [] if enabled else self._release()
         cmds.append(Command("enabled" if enabled else "disabled"))
         return cmds
 
+    def set_drawing(self, drawing: bool) -> list[Command]:
+        if drawing == self.drawing:
+            return []
+        cmds = self._release()
+        self.drawing = drawing
+        self.pen_filter.reset()
+        cmds.append(Command("draw_on" if drawing else "draw_off"))
+        return cmds
+
     # -------------------------------------------------------------- mapping
-    def _to_screen(self, x: float, y: float) -> tuple[float, float]:
+    def _to_screen(self, x: float, y: float, y_offset: float = 0.0) -> tuple[float, float]:
         c = self.cfg
         u = (x - c.rect_left) / (c.rect_right - c.rect_left)
-        v = (y - c.rect_top) / (c.rect_bottom - c.rect_top)
+        v = (y - (c.rect_top + y_offset)) / (c.rect_bottom - c.rect_top)
         u = min(max(u, 0.0), 1.0)
         v = min(max(v, 0.0), 1.0)
         return u * (self.screen_w - 1), v * (self.screen_h - 1)
@@ -228,32 +294,66 @@ class GestureEngine:
             self._pose_since = t
         pose = self.pose
 
-        # Cursor position from the palm centre (moves less than a fingertip
-        # when you pinch).
         pts = hand.points
+        # Cursor from the palm centre (moves less than a fingertip when you
+        # pinch); pen from the index fingertip (feels like writing).
         ax = float(np.mean([pts[i][0] for i in PALM_POINTS]))
         ay = float(np.mean([pts[i][1] for i in PALM_POINTS]))
-        sx, sy = self._to_screen(ax, ay)
-        self.cursor = self.filter(sx, sy, t)
+        self.cursor = self.filter(*self._to_screen(ax, ay), t)
         self._history.append((t, *self.cursor))
         while self._history and t - self._history[0][0] > 1.0:
             self._history.popleft()
+        px, py = self._to_screen(float(pts[INDEX_TIP][0]), float(pts[INDEX_TIP][1]), cfg.pen_rect_offset_y)
+        self.pen = self.pen_filter(px, py, t)
 
         cmds: list[Command] = []
 
-        # Fist held: toggle on/off. Works even while off.
-        if pose is Pose.FIST:
-            if self._fist_start is None:
-                self._fist_start = t
-            if not self._fist_fired and t - self._fist_start >= cfg.fist_toggle_s:
-                self._fist_fired = True
-                cmds += self.set_enabled(not self.enabled)
-        else:
-            self._fist_start = None
-            self._fist_fired = False
-
+        # Fist held: on/off. Works even while off.
+        if self._fist.update(pose is Pose.FIST, t):
+            cmds += self.set_enabled(not self.enabled)
         if not self.enabled:
             return cmds
+
+        # Thumbs-up held: switch mouse / drawing mode.
+        if self._thumbs.update(pose is Pose.THUMBS_UP, t):
+            cmds += self.set_drawing(not self.drawing)
+            return cmds
+
+        swipe = self._swipe(hand, pose, prev, ay, t)
+        if self.drawing:
+            cmds += self._update_drawing(pose, prev, swipe)
+        else:
+            cmds += self._update_mouse(pose, prev, ay, swipe, t)
+        return cmds
+
+    def _swipe(self, hand: Hand, pose: Pose, prev: Pose, ay: float, t: float) -> str | None:
+        """Detects an open-palm swipe: returns 'up', 'down' or None."""
+        cfg = self.cfg
+        if pose is not Pose.PALM:
+            self._palm.clear()
+            return None
+        if prev is not Pose.PALM:
+            self._palm.clear()
+        p = hand.points[:, :2] * np.array([hand.aspect, 1.0])
+        scale = max(_dist(p[WRIST], p[MIDDLE_MCP]), 1e-6)
+        self._palm.append((t, ay / scale))
+        while self._palm and t - self._palm[0][0] > cfg.swipe_window_s:
+            self._palm.popleft()
+        settled = t - self._pose_since >= cfg.swipe_settle_s
+        cooled = t - self._last_swipe >= cfg.swipe_cooldown_s
+        if not (settled and cooled and len(self._palm) >= 2):
+            return None
+        dy = self._palm[-1][1] - self._palm[0][1]
+        if abs(dy) < cfg.swipe_distance:
+            return None
+        self._last_swipe = t
+        self._palm.clear()
+        return "up" if dy < 0 else "down"
+
+    def _update_mouse(self, pose: Pose, prev: Pose, ay: float, swipe: str | None, t: float) -> list[Command]:
+        cfg = self.cfg
+        cmds: list[Command] = []
+        assert self.cursor is not None
 
         # Leaving a pinch: finish the click or the drag.
         if prev is Pose.PINCH and pose is not Pose.PINCH:
@@ -298,27 +398,36 @@ class GestureEngine:
         else:
             self._scroll_last_y = None
 
-        # Open-palm swipe up/down.
-        if pose is Pose.PALM:
-            if prev is not Pose.PALM:
-                self._palm.clear()
-            p = hand.points[:, :2] * np.array([hand.aspect, 1.0])
-            scale = _dist(p[WRIST], p[MIDDLE_MCP])
-            self._palm.append((t, ay / max(scale, 1e-6)))
-            while self._palm and t - self._palm[0][0] > cfg.swipe_window_s:
-                self._palm.popleft()
-            settled = t - self._pose_since >= cfg.swipe_settle_s
-            cooled = t - self._last_swipe >= cfg.swipe_cooldown_s
-            if settled and cooled and len(self._palm) >= 2:
-                dy = self._palm[-1][1] - self._palm[0][1]
-                if dy <= -cfg.swipe_distance:
-                    cmds.append(Command("maximize"))
-                elif dy >= cfg.swipe_distance:
-                    cmds.append(Command("minimize"))
-                if abs(dy) >= cfg.swipe_distance:
-                    self._last_swipe = t
-                    self._palm.clear()
-        else:
-            self._palm.clear()
+        if swipe == "up":
+            cmds.append(Command("maximize"))
+        elif swipe == "down":
+            cmds.append(Command("minimize"))
+        return cmds
 
+    def _update_drawing(self, pose: Pose, prev: Pose, swipe: str | None) -> list[Command]:
+        cmds: list[Command] = []
+        assert self.pen is not None
+
+        if self.stroking and pose is not Pose.PINCH:
+            cmds.append(Command("stroke_end"))
+            self.stroking = False
+
+        if pose in (Pose.POINT, Pose.PINCH):
+            cmds.append(Command("pen", *self.pen))
+            self._pen_shown = True
+        elif self._pen_shown:
+            cmds.append(Command("pen_hide"))
+            self._pen_shown = False
+
+        if pose is Pose.PINCH:
+            if not self.stroking:
+                cmds.append(Command("stroke_start", *self.pen))
+                self.stroking = True
+            else:
+                cmds.append(Command("stroke_point", *self.pen))
+        elif pose is Pose.RIGHT_PINCH and prev is not Pose.RIGHT_PINCH:
+            cmds.append(Command("undo"))
+
+        if swipe:
+            cmds.append(Command("clear"))
         return cmds

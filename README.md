@@ -2,7 +2,8 @@
 
 Control your Mac with hand gestures through the webcam, even in the middle of
 a Google Meet, Zoom or Slack Huddle call. Move the cursor, click, drag, scroll,
-and maximize or minimize windows without touching the trackpad.
+maximize or minimize windows, and draw on the screen, all without touching
+the trackpad.
 
 Everything runs on your Mac. No video leaves your computer.
 
@@ -21,6 +22,19 @@ Everything runs on your Mac. No video leaves your computer.
 
 Wave-it **starts off**, so you don't click anything by accident. Any other hand
 shape, or a relaxed hand, does nothing.
+
+### Drawing mode ✍️
+
+| Do this | To |
+|---|---|
+| 👍 Hold a thumbs-up for 1 second (or press **Ctrl+Option+D**) | Turn drawing mode on / off |
+| ☝️ Point with your index finger | Move the pen (the mouse stays still) |
+| 🤏 Pinch thumb + index and move | Draw |
+| Pinch thumb + middle finger | Undo the last stroke |
+| ✋ Open palm, swipe up or down | Clear everything |
+
+The ink sits on a see-through layer above every window. Clicks pass through it,
+and people see it when you share your screen. Leaving drawing mode wipes the ink.
 
 ## Setup
 
@@ -51,7 +65,7 @@ then quit and reopen that app:
 
 - **Camera**: so Wave-it can see your hand.
 - **Accessibility**: so it can move the mouse and windows.
-- **Input Monitoring**: only for the Ctrl+Option+W shortcut.
+- **Input Monitoring**: only for the Ctrl+Option+W and Ctrl+Option+D shortcuts.
 
 ## Using it in a meeting
 
@@ -69,7 +83,7 @@ Options:
 wave-it --no-preview   # no camera window
 wave-it --start-on     # start already on
 wave-it --camera 1     # use another camera
-wave-it --no-hotkey    # if the keyboard shortcut causes problems
+wave-it --no-hotkey    # if the keyboard shortcuts cause problems
 wave-it --dry-run      # print gestures instead of controlling the Mac
 ```
 
@@ -82,6 +96,7 @@ All the settings are in [`wave_it/config.py`](wave_it/config.py), with notes:
   smaller (`rect_left` / `rect_right` / `rect_top` / `rect_bottom`). The preview draws it as a box.
 - **Pinches not detected, or detected too easily?** The preview shows a live `pinch`
   number. Set `pinch_on` a little above what you see when your fingers touch.
+- **Ink colour and thickness:** `ink_color` and `ink_width`.
 
 ## How it works
 
@@ -101,6 +116,7 @@ Webcam → MediaPipe Hand Landmarker (21 points per hand)
 | `filters.py` | One Euro filter for a steady cursor |
 | `mac_input.py` | Mouse, clicks and scrolling through Quartz events |
 | `mac_windows.py` | Maximize / minimize through the Accessibility API |
+| `mac_overlay.py` | The see-through drawing layer |
 | `preview.py` | The camera preview window |
 
 Run the tests with `pip install -e '.[dev]' && pytest`.
@@ -109,5 +125,5 @@ Background research and prior projects: [docs/research.md](docs/research.md).
 
 ## Coming next
 
-- ✍️ Drawing mode: write on the screen with your finger, on a see-through layer
+- Choosing ink colours with a gesture
 - Menu bar icon and settings window

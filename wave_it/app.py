@@ -23,8 +23,15 @@ HELP = """\
   Scroll          V sign (index + middle up), move your hand up or down
   Maximize        open palm, swipe up (again to restore)
   Minimize        open palm, swipe down
+  Swipes act on the window under the cursor.
 
-Swipes act on the window under the cursor.
+  Drawing mode    hold a thumbs-up for 1 second, or press Ctrl+Option+D
+    Move pen      point with your index finger
+    Draw          pinch thumb + index and move
+    Undo          pinch thumb + middle finger
+    Clear all     open palm, swipe up or down
+  Leaving drawing mode wipes the ink.
+
 Quit: press q in the preview window, or Ctrl+C here.
 """
 
@@ -35,10 +42,13 @@ class PrintActions:
     left_down = False
 
     def execute(self, cmd: Command) -> None:
-        if cmd.kind != "move":
+        if cmd.kind not in ("move", "pen", "stroke_point"):
             print(f"[dry-run] {cmd.kind} x={cmd.x:.0f} y={cmd.y:.0f} amount={cmd.amount}")
 
     def release_all(self) -> None:
+        pass
+
+    def pump_events(self) -> None:
         pass
 
 
@@ -47,20 +57,20 @@ def _parse(argv) -> argparse.Namespace:
     p.add_argument("--camera", type=int, default=0, help="camera number (default 0)")
     p.add_argument("--no-preview", action="store_true", help="don't show the camera window")
     p.add_argument("--start-on", action="store_true", help="start with control turned on")
-    p.add_argument("--no-hotkey", action="store_true", help="don't listen for Ctrl+Option+W")
+    p.add_argument("--no-hotkey", action="store_true", help="don't listen for Ctrl+Option+W / D")
     p.add_argument("--dry-run", action="store_true", help="print gestures instead of controlling the Mac")
     return p.parse_args(argv)
 
 
-def _start_hotkey(cfg: Config, flag: threading.Event):
+def _start_hotkeys(cfg: Config, toggle: threading.Event, draw: threading.Event):
     try:
         from pynput import keyboard
 
-        listener = keyboard.GlobalHotKeys({cfg.hotkey: flag.set})
+        listener = keyboard.GlobalHotKeys({cfg.hotkey: toggle.set, cfg.draw_hotkey: draw.set})
         listener.start()
         return listener
     except Exception as exc:
-        print(f"Couldn't set up the Ctrl+Option+W shortcut ({exc}). The fist gesture still works.")
+        print(f"Couldn't set up the keyboard shortcuts ({exc}). The gestures still work.")
         return None
 
 
@@ -104,8 +114,8 @@ def main(argv=None) -> int:
         return 1
 
     engine = GestureEngine(cfg, screen_w, screen_h)
-    toggle = threading.Event()
-    hotkey = None if args.no_hotkey else _start_hotkey(cfg, toggle)
+    toggle, draw = threading.Event(), threading.Event()
+    hotkey = None if args.no_hotkey else _start_hotkeys(cfg, toggle, draw)
 
     if cfg.start_enabled:
         print("Wave-it is running and ON.\n")
@@ -128,6 +138,12 @@ def main(argv=None) -> int:
             if toggle.is_set():
                 toggle.clear()
                 cmds += engine.set_enabled(not engine.enabled)
+            if draw.is_set():
+                draw.clear()
+                if engine.enabled:
+                    cmds += engine.set_drawing(not engine.drawing)
+                else:  # the shortcut turns Wave-it on too
+                    cmds += engine.set_enabled(True) + engine.set_drawing(True)
             cmds += engine.update(hand, now)
 
             for cmd in cmds:
@@ -136,9 +152,13 @@ def main(argv=None) -> int:
                     if cmd.kind == "disabled":
                         actions.release_all()
                     continue
+                if cmd.kind in ("draw_on", "draw_off"):
+                    print(f"Drawing mode {'ON' if cmd.kind == 'draw_on' else 'OFF'}")
                 actions.execute(cmd)
 
-            if not args.no_preview:
+            if args.no_preview:
+                actions.pump_events()
+            else:
                 key = preview.show(preview.draw(frame, hand, engine, cfg, fps))
                 if key in (ord("q"), 27):
                     break
@@ -148,6 +168,9 @@ def main(argv=None) -> int:
         print(exc)
         return 1
     finally:
+        for cmd in engine.set_enabled(False):
+            if cmd.kind not in ("enabled", "disabled"):
+                actions.execute(cmd)
         actions.release_all()
         if hotkey:
             hotkey.stop()

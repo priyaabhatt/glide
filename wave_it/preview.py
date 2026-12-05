@@ -25,7 +25,7 @@ def draw(frame: np.ndarray, hand: Hand | None, engine: GestureEngine, cfg: Confi
     img = frame.copy()
     h, w = img.shape[:2]
     on = engine.enabled
-    colour = GREEN if on else GREY
+    colour = (60, 60, 255) if engine.drawing else (GREEN if on else GREY)
 
     # The part of the image that maps to the whole screen.
     cv2.rectangle(
@@ -43,8 +43,11 @@ def draw(frame: np.ndarray, hand: Hand | None, engine: GestureEngine, cfg: Confi
             cv2.circle(img, p, 3, WHITE, -1)
 
     info = engine.last_info
+    mode = "DRAW" if engine.drawing else ("ON" if on else "OFF")
     lines = [
-        f"{'ON' if on else 'OFF'}   {engine.pose.value}" + ("   dragging" if engine.dragging else ""),
+        f"{mode}   {engine.pose.value}"
+        + ("   dragging" if engine.dragging else "")
+        + ("   drawing" if engine.stroking else ""),
         f"pinch {info.pinch_ratio:.2f}   fps {fps:.0f}" if info and hand is not None else f"fps {fps:.0f}",
     ]
     if not on:

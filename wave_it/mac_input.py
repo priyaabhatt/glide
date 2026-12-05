@@ -35,6 +35,19 @@ class MacActions:
         self.cfg = cfg
         self.left_down = False
         self._last_click = (-1e9, 0.0, 0.0, 0)  # time, x, y, click count
+        self._overlay = None
+
+    @property
+    def overlay(self):
+        if self._overlay is None:
+            from wave_it.mac_overlay import Overlay
+
+            self._overlay = Overlay(self.cfg.ink_color, self.cfg.ink_width)
+        return self._overlay
+
+    def pump_events(self) -> None:
+        if self._overlay is not None:
+            self._overlay.pump_events()
 
     def execute(self, cmd: Command) -> None:
         k = cmd.kind
@@ -59,6 +72,26 @@ class MacActions:
             mac_windows.toggle_maximize()
         elif k == "minimize":
             mac_windows.minimize()
+        # Drawing. Leaving drawing mode wipes the ink.
+        elif k == "draw_on":
+            self.overlay.show()
+        elif k == "draw_off":
+            if self._overlay is not None:
+                self._overlay.clear()
+                self._overlay.hide_pen()
+                self._overlay.hide()
+        elif k == "pen":
+            self.overlay.set_pen(cmd.x, cmd.y)
+        elif k == "pen_hide":
+            self.overlay.hide_pen()
+        elif k == "stroke_start":
+            self.overlay.start_stroke(cmd.x, cmd.y)
+        elif k == "stroke_point":
+            self.overlay.add_point(cmd.x, cmd.y)
+        elif k == "undo":
+            self.overlay.undo()
+        elif k == "clear":
+            self.overlay.clear()
 
     def _click(self, x: float, y: float) -> None:
         # macOS only treats two clicks as a double-click if the second one

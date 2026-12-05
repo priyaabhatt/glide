@@ -23,7 +23,8 @@ def _finger(mcp, straight: bool):
 
 def make_hand(index=False, middle=False, ring=False, pinky=False,
               thumb_to=None, center=(0.5, 0.45), size=0.18, aspect=4 / 3) -> Hand:
-    """thumb_to: None (thumb out to the side), 'index' or 'middle' (touching that tip)."""
+    """thumb_to: None (thumb out to the side), 'index' or 'middle' (touching
+    that tip), 'tucked' (folded over the fingers) or 'up' (thumbs-up)."""
     pts = np.zeros((21, 2))
     straight = {"index": index, "middle": middle, "ring": ring, "pinky": pinky}
     for name, base in BASE.items():
@@ -39,6 +40,10 @@ def make_hand(index=False, middle=False, ring=False, pinky=False,
         pts[base + 2] = (mx - 0.2, my - 0.45)
         pts[base + 3] = tip
         thumb_tip = (tip[0] + 0.03, tip[1] + 0.03)
+    elif thumb_to == "tucked":
+        thumb_tip = (-0.05, -1.15)
+    elif thumb_to == "up":
+        thumb_tip = (-0.5, -1.9)
     else:
         thumb_tip = (-0.9, -0.5)
     thumb = np.linspace((-0.25, -0.2), thumb_tip, 4)
@@ -73,4 +78,8 @@ def palm(**kw):
 
 
 def fist(**kw):
-    return make_hand(**kw)
+    return make_hand(thumb_to="tucked", **kw)
+
+
+def thumbs_up(**kw):
+    return make_hand(thumb_to="up", **kw)

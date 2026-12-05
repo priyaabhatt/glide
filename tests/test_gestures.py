@@ -3,7 +3,7 @@ import pytest
 from wave_it.config import Config
 from wave_it.gestures import GestureEngine, Pose, classify
 
-from handshapes import fist, palm, pinch, point, right_pinch, v_sign
+from handshapes import fist, palm, pinch, point, right_pinch, thumbs_up, v_sign
 
 FPS = 30
 DT = 1 / FPS
@@ -18,6 +18,7 @@ DT = 1 / FPS
         (v_sign, Pose.V),
         (palm, Pose.PALM),
         (fist, Pose.FIST),
+        (thumbs_up, Pose.THUMBS_UP),
     ],
 )
 @pytest.mark.parametrize("size", [0.12, 0.25])
@@ -150,3 +151,82 @@ def test_brief_flicker_is_ignored():
     d.run(pinch, frames=1)
     d.run(point, 0.3)
     assert "click" not in d.kinds(d.log)
+
+
+# ------------------------------------------------------------- drawing mode
+
+def drawing_driver():
+    d = Driver()
+    d.run(thumbs_up, 1.3)
+    assert d.engine.drawing
+    assert "draw_on" in d.kinds(d.log)
+    d.log.clear()
+    return d
+
+
+def test_thumbs_up_toggles_drawing_once_per_hold():
+    d = drawing_driver()
+    d.run(thumbs_up, 2.0)  # still the same hold: no change
+    assert d.engine.drawing
+    d.run(point, 0.2)
+    d.run(thumbs_up, 1.3)
+    assert not d.engine.drawing
+    assert "draw_off" in d.kinds(d.log)
+
+
+def test_drawing_mode_never_moves_or_clicks_the_mouse():
+    d = drawing_driver()
+    d.run(point, 0.5)
+    d.run(pinch, 0.5)
+    d.run(point, 0.3)
+    mouse = {"move", "click", "mouse_down", "mouse_up", "right_click", "scroll"}
+    assert not mouse & {c.kind for c in d.log}
+
+
+def test_pinch_draws_a_stroke():
+    d = drawing_driver()
+    d.run(point, 0.3, center=(0.4, 0.5))
+    for i in range(10):
+        d.run(pinch, frames=1, center=(0.4 + i * 0.02, 0.5))
+    d.run(point, 0.2, center=(0.6, 0.5))
+    k = d.kinds(d.log)
+    assert k.count("stroke_start") == 1 and k.count("stroke_end") == 1
+    assert k.index("stroke_start") < k.index("stroke_point") < k.index("stroke_end")
+    pts = [c for c in d.log if c.kind in ("stroke_start", "stroke_point")]
+    assert pts[-1].x > pts[0].x + 100  # the stroke follows the hand
+
+
+def test_point_shows_pen_and_other_poses_hide_it():
+    d = drawing_driver()
+    d.run(point, 0.3)
+    assert "pen" in d.kinds(d.log)
+    d.run(v_sign, 0.3)
+    assert d.kinds(d.log)[-1] == "pen_hide"
+
+
+def test_right_pinch_undoes_and_palm_swipe_clears():
+    d = drawing_driver()
+    d.run(right_pinch, 0.4)
+    assert d.kinds(d.log).count("undo") == 1
+    d.run(palm, 0.4, center=(0.5, 0.7))
+    for i in range(8):
+        d.run(palm, frames=1, center=(0.5, 0.7 - i * 0.05))
+    assert "clear" in d.kinds(d.log)
+    assert "maximize" not in d.kinds(d.log)
+
+
+def test_turning_off_mid_stroke_ends_stroke_and_leaves_drawing_mode():
+    d = drawing_driver()
+    d.run(pinch, 0.3)
+    assert d.engine.stroking
+    cmds = d.engine.set_enabled(False)
+    kinds = [c.kind for c in cmds]
+    assert kinds[:2] == ["stroke_end", "pen_hide"] and "draw_off" in kinds and kinds[-1] == "disabled"
+    assert not d.engine.drawing
+
+
+def test_losing_hand_mid_stroke_ends_it():
+    d = drawing_driver()
+    d.run(pinch, 0.3)
+    d.run(None, 0.5)
+    assert "stroke_end" in d.kinds(d.log)

@@ -39,6 +39,9 @@ class Config:
     extend_ratio: float = 1.15
     # Fist: every fingertip is closer to the wrist than this (x hand size).
     fist_tip_ratio: float = 1.05
+    # Thumbs-up: a fist whose thumb tip is at least this far from the middle
+    # finger's middle knuckle (x hand size).
+    thumb_out_ratio: float = 0.6
     # Pinch: thumb tip to fingertip distance (x hand size). Two thresholds so
     # a pinch doesn't flicker on and off at the boundary.
     pinch_on: float = 0.28
@@ -73,6 +76,15 @@ class Config:
     start_enabled: bool = False
     fist_toggle_s: float = 1.0
     hotkey: str = "<ctrl>+<alt>+w"  # Ctrl+Option+W on a Mac
+
+    # --- Drawing mode -------------------------------------------------------
+    thumbs_toggle_s: float = 1.0
+    draw_hotkey: str = "<ctrl>+<alt>+d"  # Ctrl+Option+D on a Mac
+    # The pen follows the index fingertip, which sits higher in the image than
+    # the palm, so its rectangle is shifted up by this much.
+    pen_rect_offset_y: float = -0.12
+    ink_color: tuple[float, float, float] = (1.0, 0.23, 0.19)  # red, 0..1 RGB
+    ink_width: float = 5.0
 
     # Release everything if the hand has been gone this long.
     lost_hand_s: float = 0.25
