@@ -8,7 +8,7 @@ from glide import settings
 from glide.app import GlideApp, StatusDisplay
 from glide.config import Config
 from glide.controller import Controller, DryRunController
-from glide.core.engine import GestureEngine
+from glide.core.engine import Area, GestureEngine
 from glide.inbox import Inbox, Request
 from glide.preview import Preview
 from glide.vision.camera import Camera, CameraError
@@ -83,6 +83,12 @@ def _mac_controller(cfg: Config) -> tuple[Controller, tuple[float, float]]:
     return MacController(cfg), screen_size()
 
 
+def _window_locator() -> Callable[[str], Area | None]:
+    from glide.macos.windows import own_window_area
+
+    return own_window_area
+
+
 def _mac_ui(cfg: Config, inbox: Inbox, on_change: Callable[[], None]) -> tuple[StatusDisplay, Callable[[], None]]:
     from glide.macos.menubar import MenuBar
     from glide.macos.settings_window import SettingsWindow
@@ -137,9 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if on_mac and not args.dry_run and not args.no_menubar:
             status, open_settings = _mac_ui(cfg, inbox, on_settings_change)
 
-        app = GlideApp(
-            engine, controller, camera, tracker, Preview(cfg, visible=not args.no_preview), inbox, status, open_settings
-        )
+        preview = Preview(cfg, visible=not args.no_preview, locate=_window_locator() if on_mac else None)
+        app = GlideApp(engine, controller, camera, tracker, preview, inbox, status, open_settings)
         state = "ON" if cfg.start_enabled else "OFF (starts off so nothing clicks by accident)"
         log.info("Glide is running and %s.\n\n%s", state, GUIDE)
         try:

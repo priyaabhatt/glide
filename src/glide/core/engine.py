@@ -8,6 +8,7 @@ Drawing mode:  point = move pen, pinch = draw, thumb+middle pinch = undo,
 """
 
 from collections import deque
+from typing import NamedTuple
 
 from glide.config import Config
 from glide.core.commands import Command
@@ -122,6 +123,15 @@ class PointerTrack:
         return self._history[0][1]
 
 
+class Area(NamedTuple):
+    """A screen rectangle in points, top-left origin."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+
+
 class GestureEngine:
     """Feed it one hand (or None) per camera frame; it returns commands."""
 
@@ -131,6 +141,9 @@ class GestureEngine:
         self.screen_h = screen_h
         self.enabled = cfg.start_enabled
         self.last_reading: PoseReading | None = None
+        # Where the camera picture is on screen (the preview window), so ink
+        # lands on the fingers in it. None = the whole screen.
+        self.ink_area: Area | None = None
 
         self.cursor_track = PointerTrack(cfg)
         self.pen_track = PointerTrack(cfg)
@@ -237,9 +250,10 @@ class GestureEngine:
         return self._frame_to_screen(u, v)
 
     def _frame_to_screen(self, u: float, v: float) -> Point:
-        """Map the whole camera image onto the screen, so ink lands where the
+        """Map the whole camera image onto the ink area, so ink lands where the
         fingers are in the (mirrored) camera picture."""
+        area = self.ink_area or Area(0.0, 0.0, self.screen_w - 1, self.screen_h - 1)
         return (
-            min(max(u, 0.0), 1.0) * (self.screen_w - 1),
-            min(max(v, 0.0), 1.0) * (self.screen_h - 1),
+            area.x + min(max(u, 0.0), 1.0) * area.width,
+            area.y + min(max(v, 0.0), 1.0) * area.height,
         )

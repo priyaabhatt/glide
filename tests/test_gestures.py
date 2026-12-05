@@ -1,7 +1,7 @@
 import pytest
 
 from glide.config import Config
-from glide.core.engine import GestureEngine
+from glide.core.engine import Area, GestureEngine
 from glide.core.hand import INDEX_TIP, THUMB_TIP
 from glide.core.poses import Pose, classify
 from handshapes import fist, palm, pinch, point, right_pinch, thumbs_up, v_sign
@@ -204,6 +204,15 @@ def test_ink_lands_at_the_pinch_on_the_full_camera_frame():
     ink = [c for c in d.log if c.kind in ("stroke_start", "stroke_point")][-1]
     x, y = pinch(center=(0.3, 0.5)).midpoint(THUMB_TIP, INDEX_TIP)
     assert abs(ink.x - x * 1439) < 5 and abs(ink.y - y * 899) < 5
+
+
+def test_ink_follows_the_preview_window_when_it_is_on_screen():
+    d = drawing_driver()
+    d.engine.ink_area = Area(100, 200, 640, 480)
+    d.run(pinch, 0.5, center=(0.3, 0.5))
+    ink = [c for c in d.log if c.kind in ("stroke_start", "stroke_point")][-1]
+    x, y = pinch(center=(0.3, 0.5)).midpoint(THUMB_TIP, INDEX_TIP)
+    assert abs(ink.x - (100 + x * 640)) < 5 and abs(ink.y - (200 + y * 480)) < 5
 
 
 def test_point_shows_pen_and_other_poses_hide_it():

@@ -78,6 +78,7 @@ class GlideApp:
         self._last_frame = now
 
         hand = self.tracker.detect(frame, int(now * 1000))
+        self.engine.ink_area = self.preview.screen_area()
         requests = self.inbox.take()
         if Request.QUIT in requests:
             return False

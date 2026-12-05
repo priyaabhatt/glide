@@ -1,10 +1,12 @@
 """A small camera window showing what Glide sees, for checking and tuning."""
 
+from collections.abc import Callable
+
 import cv2
 import numpy as np
 
 from glide.config import Config
-from glide.core.engine import GestureEngine
+from glide.core.engine import Area, GestureEngine
 from glide.core.hand import Hand
 
 WINDOW_TITLE = "Glide"
@@ -37,9 +39,14 @@ GREEN, GREY, RED, WHITE, BLACK = (80, 200, 120), (150, 150, 150), (60, 60, 255),
 
 
 class Preview:
-    def __init__(self, cfg: Config, visible: bool):
+    def __init__(self, cfg: Config, visible: bool, locate: Callable[[str], Area | None] | None = None):
         self.cfg = cfg
         self.visible = visible
+        self._locate = locate
+
+    def screen_area(self) -> Area | None:
+        """Where the camera picture is on screen, if it is showing."""
+        return self._locate(WINDOW_TITLE) if self.visible and self._locate else None
 
     def toggle(self) -> None:
         self.visible = not self.visible

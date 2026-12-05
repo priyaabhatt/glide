@@ -9,7 +9,7 @@ import logging
 import os
 from typing import Any, NamedTuple
 
-from AppKit import NSScreen, NSWorkspace
+from AppKit import NSApplication, NSScreen, NSWorkspace
 from ApplicationServices import (
     AXUIElementCopyAttributeValue,
     AXUIElementCopyElementAtPosition,
@@ -30,6 +30,8 @@ from ApplicationServices import (
     kAXWindowAttribute,
 )
 from Quartz import CGEventCreate, CGEventGetLocation, CGPoint, CGSize
+
+from glide.core.engine import Area
 
 log = logging.getLogger(__name__)
 
@@ -147,3 +149,15 @@ class WindowManager:
             return
         if AXUIElementSetAttributeValue(target[1], kAXMinimizedAttribute, True) != kAXErrorSuccess:
             log.warning("That window can't be minimized.")
+
+
+def own_window_area(title: str) -> Area | None:
+    """Where this app's window with this title shows its content, in the same
+    top-left coordinates as the mouse and the drawing overlay."""
+    for window in NSApplication.sharedApplication().windows():
+        if window.title() == title and window.isVisible():
+            content = window.convertRectToScreen_(window.contentView().frame())
+            main_height = NSScreen.screens()[0].frame().size.height
+            top = main_height - content.origin.y - content.size.height
+            return Area(content.origin.x, top, content.size.width, content.size.height)
+    return None
