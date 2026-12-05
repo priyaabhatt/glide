@@ -13,7 +13,7 @@ from glide.config import Config
 from glide.core.commands import Command
 from glide.core.commands import CommandKind as K
 from glide.core.filters import OneEuroFilter2D
-from glide.core.hand import INDEX_TIP, Hand
+from glide.core.hand import INDEX_TIP, THUMB_TIP, Hand
 from glide.core.modes import DrawingMode, Mode, MouseMode, Point, Swipe, Tick
 from glide.core.poses import Pose, PoseReading, classify
 
@@ -196,7 +196,7 @@ class GestureEngine:
         self.last_reading = classify(hand, self.cfg, previous)
         pose = self._poses.update(self.last_reading.pose, t)
         cursor = self.cursor_track.update(*self._to_screen(*hand.palm_center), t)
-        pen = self.pen_track.update(*self._to_screen(*hand.point(INDEX_TIP), self.cfg.pen_rect_offset_y), t)
+        pen = self.pen_track.update(*self._frame_to_screen(*hand.midpoint(THUMB_TIP, INDEX_TIP)), t)
 
         commands: list[Command] = []
         if self._fist.update(pose is Pose.FIST, t):
@@ -228,11 +228,17 @@ class GestureEngine:
             part.reset()
         return commands
 
-    def _to_screen(self, x: float, y: float, y_offset: float = 0.0) -> Point:
-        """Map the tracking rectangle of the camera image onto the screen."""
+    def _to_screen(self, x: float, y: float) -> Point:
+        """Map the tracking rectangle of the camera image onto the screen, so
+        small hand movements cover the whole screen."""
         c = self.cfg
         u = (x - c.rect_left) / (c.rect_right - c.rect_left)
-        v = (y - c.rect_top - y_offset) / (c.rect_bottom - c.rect_top)
+        v = (y - c.rect_top) / (c.rect_bottom - c.rect_top)
+        return self._frame_to_screen(u, v)
+
+    def _frame_to_screen(self, u: float, v: float) -> Point:
+        """Map the whole camera image onto the screen, so ink lands where the
+        fingers are in the (mirrored) camera picture."""
         return (
             min(max(u, 0.0), 1.0) * (self.screen_w - 1),
             min(max(v, 0.0), 1.0) * (self.screen_h - 1),

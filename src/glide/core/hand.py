@@ -56,3 +56,7 @@ class Hand:
 
     def point(self, index: int) -> tuple[float, float]:
         return float(self.points[index][0]), float(self.points[index][1])
+
+    def midpoint(self, a: int, b: int) -> tuple[float, float]:
+        (ax, ay), (bx, by) = self.point(a), self.point(b)
+        return (ax + bx) / 2, (ay + by) / 2

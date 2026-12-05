@@ -80,9 +80,6 @@ class Config:
     # --- Drawing mode -------------------------------------------------------
     thumbs_toggle_s: float = 1.0
     draw_hotkey: str = "<ctrl>+<alt>+d"  # Ctrl+Option+D on a Mac
-    # The pen follows the index fingertip, which sits higher in the image than
-    # the palm, so its rectangle is shifted up by this much.
-    pen_rect_offset_y: float = -0.12
     ink_color: tuple[float, float, float] = (1.0, 0.23, 0.19)  # red, 0..1 RGB
     ink_width: float = 5.0
 
