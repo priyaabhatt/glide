@@ -42,8 +42,8 @@ You need an Apple Silicon Mac (M1 or newer), macOS 11+, and Python 3.10 or
 newer. Current MediaPipe releases aren't built for Intel Macs.
 
 ```bash
-git clone https://github.com/priyaabhatt/wave-it.git
-cd wave-it
+git clone https://github.com/priyaabhatt/glide.git
+cd glide
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
