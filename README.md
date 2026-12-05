@@ -36,9 +36,22 @@ shape, or a relaxed hand, does nothing.
 The ink sits on a see-through layer above every window. Clicks pass through it,
 and people see it when you share your screen. Leaving drawing mode wipes the ink.
 
+### Menu bar ✋
+
+Glide puts a hand icon in the menu bar: ✋ when it's on, a crossed-out hand
+when it's off, and a pencil in drawing mode. Its menu has:
+
+- **Turn On / Turn Off**
+- **Drawing Mode**
+- **Show Camera Preview**
+- **Settings…**: sliders for cursor smoothing, fast-move response, pinch
+  sensitivity, tracking area, scroll speed, and ink colour and thickness.
+  Changes apply straight away and are saved for next time.
+- **Quit Glide**
+
 ## Setup
 
-You need an Apple Silicon Mac (M1 or newer), macOS 11+, and Python 3.10 or
+You need an Apple Silicon Mac (M1 or newer), macOS 11+, and Python 3.11 or
 newer. Current MediaPipe releases aren't built for Intel Macs.
 
 ```bash
@@ -70,8 +83,10 @@ then quit and reopen that app:
 ## Using it in a meeting
 
 1. Join the call as usual, with your camera on or off.
-2. Run `glide` in Terminal. A small preview window shows what it sees.
-3. Hold a fist for a second, or press Ctrl+Option+W. The preview says **ON**.
+2. Run `glide` in Terminal. The ✋ icon appears in the menu bar, and a small
+   preview window shows what Glide sees. You can hide it from the menu.
+3. Hold a fist for a second, press Ctrl+Option+W, or choose **Turn On** from the
+   menu. The preview says **ON**.
 4. When you're done, hold a fist again to turn it off.
 
 On a Mac, Meet, Zoom and Slack can use the camera at the same time as Glide.
@@ -84,12 +99,17 @@ glide --no-preview   # no camera window
 glide --start-on     # start already on
 glide --camera 1     # use another camera
 glide --no-hotkey    # if the keyboard shortcuts cause problems
+glide --no-menubar   # no menu bar icon
 glide --dry-run      # print gestures instead of controlling the Mac
 ```
 
 ## Tuning
 
-All the settings are in [`glide/config.py`](glide/config.py), with notes:
+The quickest way is **Settings…** in the menu bar. Your choices are saved in
+`~/Library/Application Support/Glide/settings.json`.
+
+Every setting, including ones not in the Settings window, is in
+[`src/glide/config.py`](src/glide/config.py), with notes:
 
 - **Cursor too shaky?** Lower `smooth_min_cutoff`. **Cursor lags?** Raise `smooth_beta`.
 - **Too much arm movement to reach the edges?** Make the tracking rectangle
@@ -102,28 +122,49 @@ All the settings are in [`glide/config.py`](glide/config.py), with notes:
 
 ```
 Webcam → MediaPipe Hand Landmarker (21 points per hand)
-       → pose + gesture state machine  (glide/gestures.py)
-       → One Euro smoothing            (glide/filters.py)
-       → macOS mouse events + Accessibility window control
+       → pose classifier + gesture engine   (src/glide/core)
+       → One Euro smoothing                 (src/glide/core/filters.py)
+       → macOS mouse events, Accessibility window control, drawing overlay
 ```
 
-| File | What it does |
-|---|---|
-| `app.py` | Main loop and command-line options |
-| `camera.py` | Reads the webcam on its own thread |
-| `tracker.py` | MediaPipe hand tracking; downloads the model |
-| `gestures.py` | Turns hand shapes and movement into commands (no OS code, fully tested) |
-| `filters.py` | One Euro filter for a steady cursor |
-| `mac_input.py` | Mouse, clicks and scrolling through Quartz events |
-| `mac_windows.py` | Maximize / minimize through the Accessibility API |
-| `mac_overlay.py` | The see-through drawing layer |
-| `preview.py` | The camera preview window |
+The gesture engine is plain Python with no macOS code, so it is fully tested
+on any computer. It emits `Command`s; a `Controller` carries them out.
 
-Run the tests with `pip install -e '.[dev]' && pytest`.
+| Path | What it does |
+|---|---|
+| `cli.py` | Command-line options; wires everything together |
+| `app.py` | The main loop: frame → hand → commands → controller |
+| `inbox.py` | Thread-safe queue for menu and keyboard-shortcut requests |
+| `controller.py` | The `Controller` interface and a dry-run controller |
+| `settings.py` | Loads (validated) and saves your settings |
+| `preview.py` | The camera preview window |
+| `core/hand.py` | Hand landmarks and measurements |
+| `core/poses.py` | Classifies the hand shape (point, pinch, fist, …) |
+| `core/modes.py` | Mouse mode and drawing mode |
+| `core/engine.py` | Debouncing, holds, swipes, smoothing; runs the active mode |
+| `core/filters.py` | One Euro filter for a steady cursor |
+| `vision/camera.py` | Reads the webcam on its own thread |
+| `vision/tracker.py` | MediaPipe tracking; downloads the model and checks its SHA-256 |
+| `macos/controller.py` | Mouse, clicks and scrolling through Quartz events |
+| `macos/windows.py` | Maximize / minimize through the Accessibility API |
+| `macos/overlay.py` | The see-through drawing layer |
+| `macos/menubar.py` | The menu bar icon and menu |
+| `macos/settings_window.py` | The Settings window |
+
+Development:
+
+```bash
+pip install -e '.[dev]'
+pytest
+ruff check src tests
+mypy
+```
+
+Try the gestures on any computer, without controlling it: `glide --dry-run`.
 
 Background research and prior projects: [docs/research.md](docs/research.md).
 
 ## Coming next
 
 - Choosing ink colours with a gesture
-- Menu bar icon and settings window
+- Start Glide automatically when you log in

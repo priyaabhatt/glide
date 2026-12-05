@@ -1,8 +1,8 @@
 import pytest
 
 from glide.config import Config
-from glide.gestures import GestureEngine, Pose, classify
-
+from glide.core.engine import GestureEngine
+from glide.core.poses import Pose, classify
 from handshapes import fist, palm, pinch, point, right_pinch, thumbs_up, v_sign
 
 FPS = 30
@@ -155,6 +155,7 @@ def test_brief_flicker_is_ignored():
 
 # ------------------------------------------------------------- drawing mode
 
+
 def drawing_driver():
     d = Driver()
     d.run(thumbs_up, 1.3)
@@ -230,3 +231,12 @@ def test_losing_hand_mid_stroke_ends_it():
     d.run(pinch, 0.3)
     d.run(None, 0.5)
     assert "stroke_end" in d.kinds(d.log)
+
+
+def test_apply_config_updates_smoothing():
+    cfg = Config()
+    e = GestureEngine(cfg, 1440, 900)
+    cfg.smooth_min_cutoff, cfg.smooth_beta = 2.0, 0.04
+    e.apply_config()
+    for f in (e.cursor_track.filter, e.pen_track.filter):
+        assert f.fx.min_cutoff == 2.0 and f.fy.beta == 0.04

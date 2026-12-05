@@ -6,7 +6,7 @@ pointing down like an image, then placed into the camera image.
 
 import numpy as np
 
-from glide.gestures import Hand
+from glide.core.hand import Hand
 
 # Knuckle (MCP) positions relative to the wrist, in hand units.
 MCP = {"index": (-0.35, -0.95), "middle": (-0.05, -1.0), "ring": (0.2, -0.95), "pinky": (0.42, -0.85)}
@@ -21,8 +21,9 @@ def _finger(mcp, straight: bool):
     return [(mx, my), (mx, my - 0.3), (mx + 0.05, my - 0.1), (mx + 0.05, my + 0.1)]
 
 
-def make_hand(index=False, middle=False, ring=False, pinky=False,
-              thumb_to=None, center=(0.5, 0.45), size=0.18, aspect=4 / 3) -> Hand:
+def make_hand(
+    index=False, middle=False, ring=False, pinky=False, thumb_to=None, center=(0.5, 0.45), size=0.18, aspect=4 / 3
+) -> Hand:
     """thumb_to: None (thumb out to the side), 'index' or 'middle' (touching
     that tip), 'tucked' (folded over the fingers) or 'up' (thumbs-up)."""
     pts = np.zeros((21, 2))

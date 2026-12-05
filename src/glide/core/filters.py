@@ -49,6 +49,10 @@ class OneEuroFilter2D:
         self.fx = OneEuroFilter(min_cutoff, beta)
         self.fy = OneEuroFilter(min_cutoff, beta)
 
+    def tune(self, min_cutoff: float, beta: float) -> None:
+        for axis in (self.fx, self.fy):
+            axis.min_cutoff, axis.beta = min_cutoff, beta
+
     def reset(self) -> None:
         self.fx.reset()
         self.fy.reset()

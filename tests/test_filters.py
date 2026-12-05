@@ -1,6 +1,6 @@
 import random
 
-from glide.filters import OneEuroFilter
+from glide.core.filters import OneEuroFilter
 
 
 def test_reduces_jitter_when_still():
@@ -11,7 +11,10 @@ def test_reduces_jitter_when_still():
         x = 500 + random.uniform(-5, 5)
         raw.append(x)
         out.append(f(x, i / 30))
-    spread = lambda xs: max(xs[100:]) - min(xs[100:])
+
+    def spread(xs: list[float]) -> float:
+        return max(xs[100:]) - min(xs[100:])
+
     assert spread(out) < spread(raw) / 2.5
 
 
