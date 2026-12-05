@@ -43,10 +43,15 @@ class Preview:
         self.cfg = cfg
         self.visible = visible
         self._locate = locate
+        self._aspect: float | None = None
 
     def screen_area(self) -> Area | None:
-        """Where the camera picture is on screen, if it is showing."""
-        return self._locate(WINDOW_TITLE) if self.visible and self._locate else None
+        """Where the camera picture is on screen, if it is showing. A window
+        wider or taller than the picture (e.g. full screen) shows it centred."""
+        if not (self.visible and self._locate and self._aspect):
+            return None
+        window = self._locate(WINDOW_TITLE)
+        return window.fit(self._aspect) if window else None
 
     def toggle(self) -> None:
         self.visible = not self.visible
@@ -56,6 +61,8 @@ class Preview:
 
     def show(self, frame: np.ndarray, hand: Hand | None, engine: GestureEngine, fps: float) -> bool:
         """Draw and show one frame. Returns True if the user pressed a quit key."""
+        height, width = frame.shape[:2]
+        self._aspect = width / height
         cv2.imshow(WINDOW_TITLE, self._render(frame, hand, engine, fps))
         return (cv2.waitKey(1) & 0xFF) in QUIT_KEYS
 

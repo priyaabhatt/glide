@@ -215,6 +215,18 @@ def test_ink_follows_the_preview_window_when_it_is_on_screen():
     assert abs(ink.x - (100 + x * 640)) < 5 and abs(ink.y - (200 + y * 480)) < 5
 
 
+@pytest.mark.parametrize(
+    ("window", "picture"),
+    [
+        (Area(0, 0, 1600, 900), Area(200, 0, 1200, 900)),  # full screen: bars left and right
+        (Area(10, 20, 640, 600), Area(10, 80, 640, 480)),  # tall window: bars above and below
+        (Area(5, 5, 640, 480), Area(5, 5, 640, 480)),  # exact fit
+    ],
+)
+def test_area_fit_finds_where_the_picture_is_drawn(window, picture):
+    assert window.fit(4 / 3) == picture
+
+
 def test_point_shows_pen_and_other_poses_hide_it():
     d = drawing_driver()
     d.run(point, 0.3)

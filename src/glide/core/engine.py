@@ -131,6 +131,12 @@ class Area(NamedTuple):
     width: float
     height: float
 
+    def fit(self, aspect: float) -> "Area":
+        """The largest centred rectangle of this aspect ratio (width / height)
+        inside this one: where a picture shown with its shape kept appears."""
+        width, height = min(self.width, self.height * aspect), min(self.height, self.width / aspect)
+        return Area(self.x + (self.width - width) / 2, self.y + (self.height - height) / 2, width, height)
+
 
 class GestureEngine:
     """Feed it one hand (or None) per camera frame; it returns commands."""
